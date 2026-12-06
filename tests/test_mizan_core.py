@@ -1,4 +1,4 @@
-"""Unit tests for the frozen Mizan formulas. Run from the repo root: python -m pytest -q"""
+"""Unit tests for the Mizan formulas (v1.2). Run from the repo root: python -m pytest -q"""
 import math
 from core.mizan_core import (Zone, Water, q_from_bottle, flushing_share, minutes_for_litres, next_minutes,
                              water_m3, salt_kg, nitrogen_kg, tds_kg_m3, card_minutes, drinking_warning)
@@ -76,3 +76,15 @@ def test_drinking_warning():
     assert drinking_warning(Water(nitrate_mgl=90)) is True
     assert drinking_warning(Water(nitrate_mgl=40)) is False
     assert drinking_warning(Water(nitrate_mgl=12, nitrate_as="NO3-N")) is True    # 12 mg/L N = 53 mg/L NO3
+
+
+def test_above_target_farm_never_raised_in_hotter_week():
+    # Madinat Zayed case, 6 Dec: 1260 min now, target 1241, ET0 29.8 -> 37.0. v1.1 gave 1408; v1.2 holds.
+    nxt, flag = next_minutes(1260, 29.8, 37.0, 1241)
+    assert close(nxt, 1260) and flag is None
+
+
+def test_below_target_farm_can_follow_hotter_week():
+    # 400 min now, target 500, weather up 50 %: scaled 600 -> max(500, 540, 340) = 540
+    nxt, flag = next_minutes(400, 20, 30, 500)
+    assert close(nxt, 540) and flag is None

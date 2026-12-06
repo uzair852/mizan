@@ -1,6 +1,8 @@
 """Mizan core engine: weekly irrigation minutes plus a water, salt and nitrogen ledger.
 
-Frozen formula set v1.1 (4 Dec 2026). Units are fixed: emitter flow Q in L/h, basin outlet flow in L/min,
+Formula set v1.2 (6 Dec 2026). Change from v1.1: a farm already at or above its target is never told
+to water more than this week, even in a hotter week (it may hold or step down only).
+Units are fixed: emitter flow Q in L/h, basin outlet flow in L/min,
 ET0 in mm per week, spacing in metres, salinity EC in dS/m, concentrations in mg/L.
 """
 from dataclasses import dataclass
@@ -94,11 +96,18 @@ def minutes_for_litres(zone: Zone, litres_per_palm: float) -> float:
 
 
 def next_minutes(m_now: float, et0_this: float, et0_next: float, target: float):
-    """Return (next week's zone minutes, flag). Never above the weather-scaled minutes."""
+    """Return (next week's zone minutes, flag).
+
+    Never above the weather-scaled minutes. A farm already at or above its target is never told to
+    water more than this week (v1.2), so a hotter week means hold, not increase.
+    """
     scaled = m_now * et0_next / et0_this
     if scaled > target:
         nxt = max(target, STEP_SCALED * scaled, STEP_PREV * m_now)
-        return min(nxt, scaled), None
+        nxt = min(nxt, scaled)
+        if m_now >= target:
+            nxt = min(nxt, m_now)
+        return nxt, None
     return scaled, ("below_target" if scaled < 0.99 * target else None)   # at target within 1 %: no flag
 
 
