@@ -1,0 +1,35 @@
+{
+  "farm_id": "DEMO01",
+  "site": "liwa",
+  "note": "Illustrative demo farm, not a real farm. Values from the blueprint's worked example.",
+  "water": {
+    "ec_sampled": 6.0,
+    "tds_lab_mgl": null,
+    "nitrate_mgl": 90,
+    "nitrate_as": "NO3",
+    "well_share": 1.0
+  },
+  "zones": [
+    {
+      "name": "Z1",
+      "palms": 40,
+      "row_spacing_m": 8,
+      "palm_spacing_m": 8,
+      "method": "drip",
+      "emitters": 80,
+      "q_lph": 60,
+      "waterings_per_week": 7,
+      "minutes_per_watering": 180
+    },
+    {
+      "name": "Z2",
+      "palms": 25,
+      "row_spacing_m": 8,
+      "palm_spacing_m": 8,
+      "method": "basin",
+      "outlet_lpm": 300,
+      "waterings_per_week": 2,
+      "minutes_per_watering": 60
+    }
+  ]
+}

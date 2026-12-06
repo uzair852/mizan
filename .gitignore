@@ -225,3 +225,4 @@ data/cache/
 output/
 data/bot_state.json
 data/replies.csv
+run_bot.bat
