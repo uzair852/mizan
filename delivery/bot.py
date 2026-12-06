@@ -5,7 +5,10 @@ Worker side:
   buttons       DONE, different minutes (then type the number), or a problem (pick a reason)
 Admin side:
   /whoami       shows your chat ID (put it in MIZAN_ADMIN_ID)
-  /sendall      sends this week's card and voice note to every registered worker (admin only)
+  /sendall      sends this week's cards and voice notes to every registered worker (admin only)
+  /report       sends you the owner's weekly report, Arabic then English (admin only)
+
+The farm comes from a profile file: MIZAN_FARM (default farms/demo_liwa.json).
 
 Every reply is logged to data/replies.csv with an anonymous worker ID (W1, W2, ...), never a name.
 Set the bot token in the environment variable MIZAN_BOT_TOKEN before running.
@@ -20,21 +23,17 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.ext import (Application, CallbackQueryHandler, CommandHandler, ContextTypes,
                           MessageHandler, filters)
 
-from core.mizan_core import Water, Zone
+from core.farm import load_farm
 from core.plan import weekly_plan
 from delivery.card import make_card
 from delivery.voice import make_voice
+from reports.owner_ar import owner_report
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 STATE_FILE = DATA_DIR / "bot_state.json"
 LOG_FILE = DATA_DIR / "replies.csv"
 
-# Pilot farm (demo values until a real farm profile is set up).
-ZONE = Zone("Z1", palms=40, row_spacing_m=8, palm_spacing_m=8, method="drip",
-            emitters=80, q_lph=60, waterings_per_week=7)
-WATER = Water(ec_sampled=6.0, nitrate_mgl=90, nitrate_as="NO3", well_share=1.0)
-SITE = "liwa"
-MINUTES_THIS_WEEK = 180 * 7
+FARM_FILE = os.environ.get("MIZAN_FARM", "farms/demo_liwa.json")
 
 TEXT = {
     "hi": {
@@ -95,16 +94,25 @@ def reply_buttons(lang: str, zone: str) -> InlineKeyboardMarkup:
     ])
 
 
+def farm_plans():
+    """Load the farm profile and plan every zone. Returns (farm, [(zone, plan), ...])."""
+    farm = load_farm(FARM_FILE)
+    return farm, [(fz.zone, weekly_plan(fz.zone, farm.water, fz.minutes_this_week, farm.site))
+                  for fz in farm.zones]
+
+
 async def send_plan(context: ContextTypes.DEFAULT_TYPE, chat_id: int, lang: str) -> None:
-    plan = weekly_plan(ZONE, WATER, MINUTES_THIS_WEEK, SITE)
-    card = make_card(ZONE, plan)
-    voice = make_voice(ZONE, plan, lang)
-    with card.open("rb") as f:
-        await context.bot.send_photo(chat_id=chat_id, photo=f)
-    with voice.open("rb") as f:
-        await context.bot.send_audio(chat_id=chat_id, audio=f, title=f"Mizan zone {ZONE.name}")
-    await context.bot.send_message(chat_id=chat_id, text=f"{plan['card_min']} min",
-                                   reply_markup=reply_buttons(lang, ZONE.name))
+    """Send one card, one voice note and one set of reply buttons per zone."""
+    _, zone_plans = farm_plans()
+    for zone, plan in zone_plans:
+        card = make_card(zone, plan)
+        voice = make_voice(zone, plan, lang)
+        with card.open("rb") as f:
+            await context.bot.send_photo(chat_id=chat_id, photo=f)
+        with voice.open("rb") as f:
+            await context.bot.send_audio(chat_id=chat_id, audio=f, title=f"Mizan zone {zone.name}")
+        await context.bot.send_message(chat_id=chat_id, text=f"{zone.name}: {plan['card_min']} min",
+                                       reply_markup=reply_buttons(lang, zone.name))
 
 
 # ---------- commands ----------
@@ -119,15 +127,28 @@ async def whoami(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     await update.message.reply_text(f"Your chat ID: {update.effective_chat.id}")
 
 
-async def sendall(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+def is_admin(update: Update) -> bool:
     admin = os.environ.get("MIZAN_ADMIN_ID")
-    if not admin or str(update.effective_chat.id) != admin:
+    return bool(admin) and str(update.effective_chat.id) == admin
+
+
+async def sendall(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if not is_admin(update):
         await update.message.reply_text("Admin only.")
         return
     state = load_state()
     for chat_id, info in state["workers"].items():
         await send_plan(context, int(chat_id), info["lang"])
     await update.message.reply_text(f"Sent to {len(state['workers'])} worker(s).")
+
+
+async def report(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if not is_admin(update):
+        await update.message.reply_text("Admin only.")
+        return
+    _, zone_plans = farm_plans()
+    await update.message.reply_text(owner_report(zone_plans, lang="ar"))
+    await update.message.reply_text(owner_report(zone_plans, lang="en"))
 
 
 # ---------- buttons ----------
@@ -198,9 +219,11 @@ def main() -> None:
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("whoami", whoami))
     app.add_handler(CommandHandler("sendall", sendall))
+    app.add_handler(CommandHandler("report", report))
     app.add_handler(CallbackQueryHandler(on_button))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, on_text))
-    print("Mizan bot running. Press Ctrl+C to stop.")
+    load_farm(FARM_FILE)   # fail early if the profile has a problem
+    print(f"Mizan bot running for {FARM_FILE}. Press Ctrl+C to stop.")
     app.run_polling()
 
 
