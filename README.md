@@ -140,7 +140,6 @@ Irrigation calculators already exist, including ADAFSA's Ghars platform and EAD'
 ## AI tools used
 
 - Claude (Anthropic): reviewing the formulas and sources, drafting code and tests, drafting documentation.
-- *Add any other AI tools the team used.*
 
 ## Licence
 
