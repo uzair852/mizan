@@ -226,3 +226,4 @@ output/
 data/bot_state.json
 data/replies.csv
 run_bot.bat
+data/plans/

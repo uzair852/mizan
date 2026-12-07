@@ -28,7 +28,10 @@ def print_plan(zone: Zone, p: dict) -> None:
     print(f"  Nitrogen from the well this week: {p['n_kg']:.2f} kg")
     if p["warnings"]:
         print(f"  Warnings: {', '.join(p['warnings'])}")
-    if p["flag"]:
+    if p["flag"] == "below_target":
+        print("  Below the FAO reference target: normal, since local palms use less than FAO. "
+              "The owner is only alerted under half the target.")
+    elif p["flag"]:
         print(f"  Flag: {p['flag']}")
     if p["drinking_warning"]:
         print("  Note: well water is above the WHO nitrate guideline for drinking")

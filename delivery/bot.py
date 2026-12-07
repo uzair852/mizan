@@ -3,10 +3,16 @@
 Worker side:
   /start        choose language (Hindi or Urdu); the bot then sends this week's card and voice note
   buttons       DONE, different minutes (then type the number), or a problem (pick a reason)
-Admin side:
+Admin side (all admin only, except /whoami):
   /whoami       shows your chat ID (put it in MIZAN_ADMIN_ID)
-  /sendall      sends this week's cards and voice notes to every registered worker (admin only)
-  /report       sends you the owner's weekly report, Arabic then English (admin only)
+  /newweek      works out next week's plan once, saves it, and sends you the owner report
+  /approve      the owner approved: the worker gets the new minutes
+  /keep         the owner said no change: the worker keeps last week's minutes
+  /sendall      sends the current approved (or kept) week's cards and voice notes to every worker
+  /report       sends you the owner's report for the newest saved week, Arabic then English
+
+The bot never recomputes a plan when it sends: it always sends the saved, decided week, so every
+worker gets the same numbers whatever day he presses /start.
 
 The farm comes from a profile file: MIZAN_FARM (default farms/demo_liwa.json).
 
@@ -23,15 +29,17 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.ext import (Application, CallbackQueryHandler, CommandHandler, ContextTypes,
                           MessageHandler, filters)
 
+from datetime import date
+
 from core.farm import load_farm
-from core.plan import weekly_plan
+from core.ledger import REPLIES_FILE as LOG_FILE
+from core.store import decide, latest_sendable, make_week, sent_view
 from delivery.card import make_card
 from delivery.voice import make_voice
-from reports.owner_ar import owner_report
+from reports.owner_ar import report_for_latest
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 STATE_FILE = DATA_DIR / "bot_state.json"
-LOG_FILE = DATA_DIR / "replies.csv"
 
 FARM_FILE = os.environ.get("MIZAN_FARM", "farms/demo_liwa.json")
 
@@ -43,6 +51,7 @@ TEXT = {
         "bad_min": "सिर्फ़ नंबर लिखें, जैसे 150",
         "ask_why": "क्या हुआ?",
         "pump": "पंप खराब", "power": "बिजली नहीं", "owner": "मालिक ने कहा", "other": "कुछ और",
+        "soon": "इस हफ़्ते का कार्ड जल्द आएगा।",
     },
     "ur": {
         "done": "✓ ہو گیا", "diff": "⏱ مختلف منٹ", "prob": "⚠ مسئلہ",
@@ -51,6 +60,7 @@ TEXT = {
         "bad_min": "صرف نمبر لکھیں، جیسے 150",
         "ask_why": "کیا ہوا؟",
         "pump": "پمپ خراب", "power": "بجلی نہیں", "owner": "مالک نے کہا", "other": "کچھ اور",
+        "soon": "اس ہفتے کا کارڈ جلد آئے گا۔",
     },
 }
 REASONS = ("pump", "power", "owner", "other")
@@ -94,25 +104,28 @@ def reply_buttons(lang: str, zone: str) -> InlineKeyboardMarkup:
     ])
 
 
-def farm_plans():
-    """Load the farm profile and plan every zone. Returns (farm, [(zone, plan), ...])."""
+async def send_plan(context: ContextTypes.DEFAULT_TYPE, chat_id: int, lang: str) -> bool:
+    """Send the saved, decided week: one card, one voice note and reply buttons per zone.
+    Returns False (and tells the worker the card is coming) if no week has been approved or kept yet."""
     farm = load_farm(FARM_FILE)
-    return farm, [(fz.zone, weekly_plan(fz.zone, farm.water, fz.minutes_this_week, farm.site))
-                  for fz in farm.zones]
-
-
-async def send_plan(context: ContextTypes.DEFAULT_TYPE, chat_id: int, lang: str) -> None:
-    """Send one card, one voice note and one set of reply buttons per zone."""
-    _, zone_plans = farm_plans()
-    for zone, plan in zone_plans:
-        card = make_card(zone, plan)
-        voice = make_voice(zone, plan, lang)
+    week = latest_sendable(farm.farm_id)
+    if week is None:
+        await context.bot.send_message(chat_id=chat_id, text=TEXT[lang]["soon"])
+        return False
+    start = date.fromisoformat(week["week_start"])
+    for fz in farm.zones:
+        if fz.zone.name not in week["zones"]:
+            continue
+        plan = sent_view(week, fz.zone.name)
+        card = make_card(fz.zone, plan, start)
+        voice = make_voice(fz.zone, plan, lang, start)
         with card.open("rb") as f:
             await context.bot.send_photo(chat_id=chat_id, photo=f)
         with voice.open("rb") as f:
-            await context.bot.send_audio(chat_id=chat_id, audio=f, title=f"Mizan zone {zone.name}")
-        await context.bot.send_message(chat_id=chat_id, text=f"{zone.name}: {plan['card_min']} min",
-                                       reply_markup=reply_buttons(lang, zone.name))
+            await context.bot.send_audio(chat_id=chat_id, audio=f, title=f"Mizan zone {fz.zone.name}")
+        await context.bot.send_message(chat_id=chat_id, text=f"{fz.zone.name}: {plan['card_min']} min",
+                                       reply_markup=reply_buttons(lang, fz.zone.name))
+    return True
 
 
 # ---------- commands ----------
@@ -136,19 +149,64 @@ async def sendall(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     if not is_admin(update):
         await update.message.reply_text("Admin only.")
         return
+    farm = load_farm(FARM_FILE)
+    week = latest_sendable(farm.farm_id)
+    if week is None:
+        await update.message.reply_text("No approved or kept week yet: /newweek, then /approve or /keep.")
+        return
     state = load_state()
     for chat_id, info in state["workers"].items():
         await send_plan(context, int(chat_id), info["lang"])
-    await update.message.reply_text(f"Sent to {len(state['workers'])} worker(s).")
+    await update.message.reply_text(f"Week {week['week']} ({week['status']}) sent to "
+                                    f"{len(state['workers'])} worker(s).")
+
+
+async def send_report(update: Update) -> None:
+    farm = load_farm(FARM_FILE)
+    await update.message.reply_text(report_for_latest(farm, "ar"))
+    await update.message.reply_text(report_for_latest(farm, "en"))
+
+
+async def newweek(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if not is_admin(update):
+        await update.message.reply_text("Admin only.")
+        return
+    week, created = make_week(load_farm(FARM_FILE))
+    await update.message.reply_text(("New plan saved" if created else "This week's plan already exists")
+                                    + f": week {week['week']}, status {week['status']}.")
+    await send_report(update)
+    if week["status"] == "proposed":
+        await update.message.reply_text("Send the Arabic report to the owner, then /approve or /keep.")
+
+
+async def decide_cmd(update: Update, approve: bool) -> None:
+    if not is_admin(update):
+        await update.message.reply_text("Admin only.")
+        return
+    try:
+        week = decide(load_farm(FARM_FILE).farm_id, approve=approve)
+    except ValueError as err:
+        await update.message.reply_text(str(err))
+        return
+    await update.message.reply_text(f"Week {week['week']}: {week['status']}. Now /sendall.")
+
+
+async def approve(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    await decide_cmd(update, approve=True)
+
+
+async def keep(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    await decide_cmd(update, approve=False)
 
 
 async def report(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     if not is_admin(update):
         await update.message.reply_text("Admin only.")
         return
-    _, zone_plans = farm_plans()
-    await update.message.reply_text(owner_report(zone_plans, lang="ar"))
-    await update.message.reply_text(owner_report(zone_plans, lang="en"))
+    try:
+        await send_report(update)
+    except ValueError as err:
+        await update.message.reply_text(str(err))
 
 
 # ---------- buttons ----------
@@ -218,6 +276,9 @@ def main() -> None:
     app = Application.builder().token(token).build()
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("whoami", whoami))
+    app.add_handler(CommandHandler("newweek", newweek))
+    app.add_handler(CommandHandler("approve", approve))
+    app.add_handler(CommandHandler("keep", keep))
     app.add_handler(CommandHandler("sendall", sendall))
     app.add_handler(CommandHandler("report", report))
     app.add_handler(CallbackQueryHandler(on_button))

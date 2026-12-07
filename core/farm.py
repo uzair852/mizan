@@ -105,16 +105,8 @@ def load_farm(path) -> Farm:
 if __name__ == "__main__":
     import sys
 
-    from core.plan import print_plan, weekly_plan
-    from delivery.card import make_card
-    from reports.owner_ar import save_report
-
     path = sys.argv[1] if len(sys.argv) > 1 else "farms/demo_liwa.json"
     farm = load_farm(path)
-    zone_plans = []
-    for fz in farm.zones:
-        plan = weekly_plan(fz.zone, farm.water, fz.minutes_this_week, farm.site)
-        print_plan(fz.zone, plan)
-        print(f"  card: {make_card(fz.zone, plan)}\n")
-        zone_plans.append((fz.zone, plan))
-    print(f"report: {save_report(zone_plans, farm.farm_id)}")
+    print(f"{path}: OK. Farm {farm.farm_id} at {farm.site}, {len(farm.zones)} zone(s): "
+          + ", ".join(f"{fz.zone.name} ({fz.zone.method}, {fz.zone.palms} palms)" for fz in farm.zones))
+    print("To plan the week: python run_week.py " + path)
