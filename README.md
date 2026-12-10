@@ -97,7 +97,8 @@ Units are fixed in code: emitter flow Q in L/h, basin outlet flow in L/min, ET0 
 - Salinity above 7 dS/m triggers a warning; nitrate above the WHO drinking-water guideline (50 mg/L) triggers a "do not drink untreated" note.
 
 **Sources:** FAO Irrigation and Drainage Paper 29 Rev. 1 (date palm salt tolerance); FAO-56 Table 12 (date palm Kc 0.90 / 0.95 / 0.95); Colorado State University Extension (EC to TDS factors); WHO drinking-water guideline for nitrate; weather from [Open-Meteo](https://open-meteo.com) (free for non-commercial use).
-
+Over-irrigation: EAD and Plant & Food Research (New Zealand) sap-flow study, reported in The National, 25 Feb 2022, ["Software could help to save up to 80 per cent of water used on UAE farms"](https://www.thenationalnews.com/uae/environment/2022/02/25/software-could-help-to-save-up-to-80-per-cent-of-water-used-on-uae-farms).
+Palm water use below FAO-56: Al Muaini, A. et al., "Water use of date palms in the saline desert soils of the United Arab Emirates", Acta Horticulturae 1178, pp. 67–74 ([ISHS](https://ishs.org/ishs-article/1178_12/)).
 ## Repository layout
 
 ```
