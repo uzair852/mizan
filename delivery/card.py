@@ -116,13 +116,24 @@ def make_card(zone, p: dict, week_start: date = None) -> Path:
         else:
             d.ellipse(box, outline=LINE, width=6)
 
+    # Watering-day label under the dots: large, and highlighted when the zone is not watered daily
+    n = zone.waterings_per_week
+    if n == 7:
+        _center(d, 795, "EVERY DAY", _font(54, True), TEAL)
+    else:
+        label = f"{n} DAYS A WEEK" if n > 1 else "1 DAY A WEEK"
+        f_lab = _font(64, True)
+        lw = d.textlength(label, font=f_lab)
+        d.rounded_rectangle([(W - lw) / 2 - 30, 788, (W + lw) / 2 + 30, 870], radius=20, fill=ORANGE)
+        _center(d, 795, label, f_lab, WHITE)
+
     # Change from last week: old (struck through) -> new
     f_mid = _font(96, True)
     old_t, new_t = str(now), str(nxt)
     old_w, new_w = d.textlength(old_t, font=f_mid), d.textlength(new_t, font=f_mid)
     arrow_len, pad = 130, 40
     x = (W - (old_w + pad + arrow_len + pad + new_w)) / 2
-    ty = 850
+    ty = 895
     d.text((x, ty), old_t, font=f_mid, fill=MUTED)
     if nxt != now:
         d.line([(x - 8, ty + 55), (x + old_w + 8, ty + 55)], fill=MUTED, width=8)
@@ -148,7 +159,7 @@ def make_card(zone, p: dict, week_start: date = None) -> Path:
     d.text((380, 1145), sub, font=_font(42), fill=MUTED)
 
     # Footer
-    _center(d, 1270, "After watering, reply DONE in the chat", _font(36), MUTED)
+    _center(d, 1270, "After watering, press the DONE button", _font(36), MUTED)
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     path = OUT_DIR / f"card_{zone.name}_{p.get('site', 'farm')}_{week_start.isoformat()}.png"
