@@ -7,6 +7,14 @@ Each week Mizan tells the worker who runs the pump how many minutes to water eac
 
 <p align="center"><img src="docs/card_example.png" width="300" alt="Example worker card: zone 1, 155 minutes every day, down from 180 because of a cooler week"></p>
 
+## Demo
+
+**Video (1.5 min):** [Mizan working core demo](https://drive.google.com/file/d/1caa3MkwMf0FVH2MIiJ1AfZ9depHXykg4/view). It shows the weekly plan, the Arabic and English owner report, owner approval, the worker card and Urdu voice note, and the worker's replies.
+
+The worker's replies are saved under anonymous IDs: one confirmed watering, one different-minutes report (50) and one problem (no power).
+
+<p align="center"><img src="docs/replies_log_example.png" width="420" alt="Replies log: Z1 done, Z2 minutes 50, Z2 problem power, all under anonymous worker ID W1"></p>
+
 ## The problem
 
 - Agriculture uses most of Abu Dhabi's groundwater, and most of that goes to date palms. An Environment Agency – Abu Dhabi study found farms applying about three times the water their palms needed.
