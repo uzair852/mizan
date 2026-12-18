@@ -142,6 +142,15 @@ tests/                 unit and integration tests
 | Phone-on-the-pump run-time logger (optional) | planned |
 | Meter-photo check | planned |
 
+## Changes since Milestone 3
+
+- **Updated worker cards (`docs/card_example.png`):** Replaced the old "reply DONE" footer with "After watering, press the DONE button" and enlarged watering-day badges for non-daily basin zones (e.g., `2 DAYS A WEEK` on Zone Z2).
+- **New "low pressure" problem option:** Added low water pressure (`پانی کا پریشر کم`) to the worker problem-reporting menu, directly reflecting feedback from our Liwa tester session.
+- **3-year Liwa weather back-test (`backtest.py`, `plot_backtest.py`, `docs/backtest_chart.png`):** Replayed 155 simulated weeks of real Open-Meteo Liwa ET0 (Dec 2023 – Nov 2026) through formula v1.2 on the 65-palm simulated farm (`farms/demo_liwa.json`).
+  - vs. fixed peak-summer habit: **41.3% water saved** (8,010 m³/yr), **38.4 t/yr salt avoided**, **162.9 kg/yr well nitrogen avoided**.
+  - vs. 1.5× over-pumping habit: **59.6% water saved** (17,350 m³/yr), **83.3 t/yr salt avoided**, **352.8 kg/yr well nitrogen avoided**.
+- **Updated final demo video:** Re-recorded to show the new Z1/Z2 cards, `2 DAYS A WEEK` badge, Urdu voice note, and the `low pressure` problem option.
+
 ## Existing solutions
 
 Irrigation calculators already exist, including ADAFSA's Ghars platform and EAD's crop water calculator. Mizan's difference is what happens after the calculation: a weekly schedule for one specific farm pushed to the worker in his language, a reply loop that records what really happened, and a salt and nitrogen balance in kilograms for the owner. It could run on top of existing platforms.
