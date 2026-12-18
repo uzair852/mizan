@@ -9,7 +9,7 @@ Each week Mizan tells the worker who runs the pump how many minutes to water eac
 
 ## Demo
 
-**Video (1.5 min):** [Mizan working core demo](https://drive.google.com/file/d/1caa3MkwMf0FVH2MIiJ1AfZ9depHXykg4/view). It shows the weekly plan, the Arabic and English owner report, owner approval, the worker card and Urdu voice note, and the worker's replies.
+**Video:** [Mizan working core demo](https://drive.google.com/file/d/13Ayedrv6COTeJxPRAclpzX4WFKkr7RU6/view). It shows the weekly plan, the Arabic and English owner report, owner approval, the worker card and Urdu voice note, and the worker's replies.
 
 The worker's replies are saved under anonymous IDs: one confirmed watering, one different-minutes report (50) and one problem (no power).
 
