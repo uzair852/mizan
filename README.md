@@ -7,6 +7,8 @@ Each week Mizan tells the worker who runs the pump how many minutes to water eac
 
 <p align="center"><img src="docs/card_example.png" width="300" alt="Example worker card: zone 1, 155 minutes every day, down from 180 because of a cooler week"></p>
 
+- **Pitch deck:** [docs/Mizan_Pitch_Deck_Final.pptx](docs/Mizan_Pitch_Deck_Final.pptx)
+
 ## Demo
 
 **Video:** [Mizan working core demo](https://drive.google.com/file/d/13Ayedrv6COTeJxPRAclpzX4WFKkr7RU6/view). It shows the weekly plan, the Arabic and English owner report, owner approval, the worker card and Urdu voice note, and the worker's replies.
